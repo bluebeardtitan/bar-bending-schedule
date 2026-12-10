@@ -314,8 +314,8 @@
           <input id="offsetStart" type="number" min="0" step="1" value="0" tabindex="23" /></div>
         <div class="fgroup fg-1 qty-spacing hidden"><label for="offsetEnd">End offset (mm)</label>
           <input id="offsetEnd" type="number" min="0" step="1" value="0" tabindex="24" /></div>
-        <div class="fgroup fg-1" data-tip="Added to cutting length per bar — e.g. lap / development length"><label for="extraLen">Extra / Lap (mm)</label>
-          <input id="extraLen" type="number" min="0" step="1" value="0" tabindex="25" placeholder="0" /></div>
+        <div class="fgroup fg-1" data-tip="Added once to this row's total length, in metres — e.g. lap / development length"><label for="extraLen">Extra / Lap (m)</label>
+          <input id="extraLen" type="number" min="0" step="0.001" value="0" tabindex="25" placeholder="0" /></div>
         <div class="fgroup fg-2"><label for="remarks">Remarks</label>
           <input id="remarks" tabindex="26" placeholder="Top bars, crank @ supports…" /></div>
       </div>
@@ -404,7 +404,7 @@
           <thead><tr>
             <th>#</th><th>Member</th><th>Mark</th><th>Φ</th>
             <th>Shape</th><th>Sketch</th><th>CL Calculation</th><th>CL/Bar (mm)</th>
-            <th>Qty</th><th>Extra/Lap (mm)</th><th>Total L (m)</th><th>Wt/m (kg)</th>
+            <th>Qty</th><th>Extra/Lap (m)</th><th>Total L (m)</th><th>Wt/m (kg)</th>
             <th>Total Wt (kg)</th><th>Remarks</th><th></th>
           </tr></thead>
           <tbody id="tbody"></tbody>
