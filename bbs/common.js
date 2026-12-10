@@ -6,9 +6,6 @@ const $$ = sel => document.querySelectorAll(sel);
 
 const fmt3 = n => (Math.round(n * 1000) / 1000).toFixed(3);
 const fmt0 = n => Math.round(n).toString();
-/* Extra / lap length: shown & typed in metres, stored in mm (keeps saved projects valid). */
-const mToMm = v => Math.round((Number(v) || 0) * 1e6) / 1e3;
-const mmToM = v => (Number(v) || 0) / 1000;
 
 function escapeHTML(str) {
   return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
