@@ -517,7 +517,8 @@ function updateCustomPreview(){
 
 /* Reset button - resets the form only (does not clear loaded shape library or storage) */
 function resetForm(){
-  $('#barForm').reset();
+  // Form has a button with id="reset", which shadows form.reset(); call the native method directly.
+  HTMLFormElement.prototype.reset.call($('#barForm'));
   editIndex = -1;
   showShape($('#shape').value);
   showQty($('#qtyMode').value);
@@ -526,9 +527,11 @@ function resetForm(){
   clearShapeUpload();
   updateRecordNav();
   feedback('','ok');
-  const submitBtn = $('#submitBtn');
-  submitBtn.className = 'btn primary';
-  submitBtn.innerHTML = '<span class="btn-icon">＋</span> Add to Schedule';
+  const submitBtn = document.querySelector('.submit-btn');
+  if (submitBtn) {
+    submitBtn.className = 'btn primary submit-btn';
+    submitBtn.textContent = '＋ Add to Schedule';
+  }
   $('#member').focus();
 }
 $('#reset').addEventListener('click', resetForm);
@@ -602,7 +605,7 @@ $('#barForm').addEventListener('submit', e=>{
   flashSubmitButton(verb);
   persist(); render();
   feedback(`✔ ${verb} ${shapeLabel} · ${fmt0(cl)} mm · ${fmt3(totalWtKg)} kg`,'ok');
-  $('#barForm').reset();
+  HTMLFormElement.prototype.reset.call($('#barForm'));
   clearShapeUpload();
   showShape('straight'); showQty('manual'); resetCustom(); updateCustomPreview();
 });
