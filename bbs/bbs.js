@@ -168,9 +168,9 @@ const CLcalc = {
     let s='', v=0, first=true;
     for(const it of items){
       const n = Number(it.num) || 1;
-      if(it.type==='leg'){ const L=Number(it.len||0); v+=n*L; s+=(first?'':' + ')+`${n} ${TIMES} ${fmtN(L)} (Leg)`; first=false; }
-      if(it.type==='bend'){ const d=bendDeduction(it.angle,dia); v-=n*d; s+=` ${MINUS} ${n} ${TIMES} ${fmtN(d)} (bend deduction)`; }
-      if(it.type==='hook'){ const h=hookLength(it.angle,dia); v+=n*h; s+=(first?'':' + ')+`${n} ${TIMES} ${fmtN(h)} (${it.angle}\u00B0 hook allowance)`; first=false; }
+      if(it.type==='leg'){ const L=Number(it.len||0); v+=n*L; s+=(first?'':' + ')+`${n} ${TIMES} ${fmtN(L)}`; first=false; }
+      if(it.type==='bend'){ const d=bendDeduction(it.angle,dia); v-=n*d; s+=` ${MINUS} ${n} ${TIMES} ${fmtN(d)}`; }
+      if(it.type==='hook'){ const h=hookLength(it.angle,dia); v+=n*h; s+=(first?'':' + ')+`${n} ${TIMES} ${fmtN(h)}`; first=false; }
     }
     return `${s.trim()} = ${fmt0(v)}`;
   }
@@ -235,10 +235,10 @@ function recalcRow(row){
   try { cl = CL[shape](a); } catch(_) { return false; }
   if(!isFinite(cl) || cl<=0) return false;
 
-  const extraLen = Number(row.extraLen)||0;
+  const extraLenMm = Number(row.extraLen)||0; // stored in mm internally
   const qty = Number(row.qty)||0;
   const wtPerM = unitWeightKgPerM(dia);
-  const totalLenM = (cl*qty + extraLen)/1000;
+  const totalLenM = (cl*qty + extraLenMm)/1000;
 
   row.clPerBarMm   = cl;
   try { row.clCalc = CLcalc[shape](a); } catch(_) {}
@@ -369,7 +369,7 @@ function render(){
       <td class="mono" style="font-size:11px;line-height:1.4;min-width:140px">${r.clCalc||'<span class="subtle">—</span>'}</td>
       <td class="mono right">${fmt0(r.clPerBarMm)}</td>
       <td class="mono right">${r.qty}</td>
-      <td class="mono right">${fmt0(r.extraLen||0)}</td>
+      <td class="mono right">${fmt3(Number(r.extraLen||0)/1000)}</td>
       <td class="mono right">${fmt3(r.totalLenM)}</td>
       <td class="mono right">${fmt3(r.unitWtKgPerM)}</td>
       <td class="mono right">${fmt3(r.totalWtKg)}</td>
@@ -515,8 +515,23 @@ function updateCustomPreview(){
   $('#customPreview').textContent = isFinite(cl) ? fmt0(cl) : '0';
 }
 
-/* Reset button */
-$('#reset').addEventListener('click', ()=>location.reload());
+/* Reset button - resets the form only (does not clear loaded shape library or storage) */
+function resetForm(){
+  $('#barForm').reset();
+  editIndex = -1;
+  showShape($('#shape').value);
+  showQty($('#qtyMode').value);
+  resetCustom();
+  updateCustomPreview();
+  clearShapeUpload();
+  updateRecordNav();
+  feedback('','ok');
+  const submitBtn = $('#submitBtn');
+  submitBtn.className = 'btn primary';
+  submitBtn.innerHTML = '<span class="btn-icon">＋</span> Add to Schedule';
+  $('#member').focus();
+}
+$('#reset').addEventListener('click', resetForm);
 
 /* =========================
    Form Submit
@@ -559,14 +574,15 @@ $('#barForm').addEventListener('submit', e=>{
 
   if(!isFinite(cl)||cl<=0){ feedback('⚠ Check dimensions — CL must be > 0','err'); return; }
 
-  // Extra / lap length is reported in its own column and added once per row to the
-  // total — it is NOT folded into the per-bar cutting length (CL/Bar stays pure).
-  const extraLen=Number($('#extraLen').value)||0;
+  // Extra / lap length is reported in its own column (metres in UI) and added once
+  // per row to the total — it is NOT folded into the per-bar cutting length (CL/Bar stays pure).
+  const extraLenM=Number($('#extraLen').value)||0;
+  const extraLenMm=extraLenM*1000;
 
   const qty=computeQty(qtyMode,{qty:Number($('#qty').value),spacing:Number($('#spacing').value),span:Number($('#span').value),offsetStart:Number($('#offsetStart').value),offsetEnd:Number($('#offsetEnd').value)});
   if(qty<=0){ feedback('⚠ Quantity is zero — check spacing/span','err'); return; }
 
-  const wtPerM=unitWeightKgPerM(dia), totalLenM=(cl*qty+extraLen)/1000, totalWtKg=wtPerM*totalLenM;
+  const wtPerM=unitWeightKgPerM(dia), totalLenM=(cl*qty+extraLenMm)/1000, totalWtKg=wtPerM*totalLenM;
 
   const row = {
     member,mark,shape,shapeLabel,dia,
@@ -575,7 +591,7 @@ $('#barForm').addEventListener('submit', e=>{
     shapeVec: currentShapeVec||null,
     shapeHist: currentShapeHist||null,
     shapeImg: currentShapeImg||null,
-    inputs, extraLen
+    inputs, extraLen: extraLenMm
   };
 
   let verb='Added';
@@ -699,7 +715,7 @@ function loadRow(i) {
   showShape(r.shape)
   $('#dia').value    = r.dia
   $('#remarks').value= r.remarks||''
-  $('#extraLen').value = r.extraLen||0
+  $('#extraLen').value = fmt3(Number(r.extraLen||0)/1000)
   $('#grade').value  = r.grade||'Fe 415'
   $('#qtyMode').value = 'manual'
   showQty('manual')
@@ -806,7 +822,7 @@ function toCSV(){
     'CL Calculation': r.clCalc || '',
     'CL / Bar (mm)': fmt0(r.clPerBarMm),
     Qty: r.qty,
-    'Extra/Lap (mm)': fmt0(r.extraLen || 0),
+    'Extra/Lap (m)': fmt3(Number(r.extraLen || 0) / 1000),
     'Total L (m)': fmt3(r.totalLenM),
     'Wt / m (kg)': fmt3(r.unitWtKgPerM),
     'Total Wt (kg)': fmt3(r.totalWtKg),
@@ -816,7 +832,7 @@ function toCSV(){
   data.push({
     '#': 'Totals', Member: '', Mark: '', Ø: '',
     Shape: '', 'CL Calculation': '', 'CL / Bar (mm)': '',
-    Qty: '', 'Extra/Lap (mm)': '',
+    Qty: '', 'Extra/Lap (m)': '',
     'Total L (m)': fmt3(totalLen),
     'Wt / m (kg)': '',
     'Total Wt (kg)': fmt3(totalWt),
@@ -901,14 +917,16 @@ $('#importCSV').addEventListener('click', () => {
         cols.forEach((c, i) => colIdx[c.trim().toLowerCase()] = i);
 
         // Map CSV column headers (from export format) to row properties
+        // extraLen is stored internally in mm; accept both metres (new) and mm (legacy) CSVs.
         const mapKey = {
           'member': 'member', 'mark': 'mark', 'ø': 'dia', 'φ': 'dia',
           'shape': 'shapeLabel', 'cl / bar (mm)': 'clPerBarMm',
           'cl calculation': 'clCalc', 'qty': 'qty',
-          'extra/lap (mm)': 'extraLen', 'total l (m)': 'totalLenM',
+          'extra/lap (m)': 'extraLenM', 'extra/lap (mm)': 'extraLenMm',
+          'total l (m)': 'totalLenM',
           'wt / m (kg)': 'unitWtKgPerM', 'total wt (kg)': 'totalWtKg',
           'remarks': 'remarks', 'cl/bar (mm)': 'clPerBarMm',
-          'extra (mm)': 'extraLen', 'wt/m (kg)': 'unitWtKgPerM'
+          'extra (mm)': 'extraLenMm', 'extra (m)': 'extraLenM', 'wt/m (kg)': 'unitWtKgPerM'
         };
         const csvCols = cols.map(c => c.trim().toLowerCase().replace(/[−–—]/g, '-'));
         // Infer project info from text lines before the table header
@@ -981,7 +999,9 @@ $('#importCSV').addEventListener('click', () => {
               r.clCalc = String(v || '');
             } else if (target === 'qty') {
               r.qty = Number(v) || 0;
-            } else if (target === 'extraLen') {
+            } else if (target === 'extraLenM') {
+              r.extraLen = (Number(v) || 0) * 1000;
+            } else if (target === 'extraLenMm') {
               r.extraLen = Number(v) || 0;
             } else if (target === 'totalLenM') {
               r.totalLenM = Number(v) || 0;
@@ -1121,7 +1141,7 @@ $('#printBBS').addEventListener('click', async () => {
       { key:'calc',   title:'CL Calculation',align:'left',  pct:16 },
       { key:'cl',     title:'CL/Bar (mm)',   align:'right', pct:12  },
       { key:'qty',    title:'Qty',           align:'right', pct:9  },
-      { key:'extra',  title:'Extra/Lap (mm)',align:'right', pct:11 },
+      { key:'extra',  title:'Extra/Lap (m)', align:'right', pct:11 },
       { key:'totL',   title:'Total L (m)',   align:'right', pct:12 },
       { key:'wtm',    title:'Wt/m (kg)',     align:'right', pct:12 },
       { key:'totW',   title:'Total Wt (kg)', align:'right', pct:12 },
@@ -1142,7 +1162,7 @@ $('#printBBS').addEventListener('click', async () => {
           case 'calc':   out.push(sani(r.clCalc||'')); break;
           case 'cl':     out.push(fmt0(r.clPerBarMm)); break;
           case 'qty':    out.push(String(r.qty)); break;
-          case 'extra':  out.push(fmt0(r.extraLen||0)); break;
+          case 'extra':  out.push(fmt3(Number(r.extraLen||0)/1000)); break;
           case 'totL':   out.push(fmt3(r.totalLenM)); break;
           case 'wtm':    out.push(fmt3(r.unitWtKgPerM)); break;
           case 'totW':   out.push(fmt3(r.totalWtKg)); break;
@@ -1291,7 +1311,7 @@ $('#printBBS').addEventListener('click', async () => {
         calc:   pdf.splitTextToSize(sani(r.clCalc||''),      col('calc').w   - 2*pad),
         cl:     fmt0(r.clPerBarMm),
         qty:    String(r.qty),
-        extra:  fmt0(r.extraLen||0),
+        extra:  fmt3(Number(r.extraLen||0)/1000),
         totL:   fmt3(r.totalLenM),
         wtm:    fmt3(r.unitWtKgPerM),
         totW:   fmt3(r.totalWtKg),
